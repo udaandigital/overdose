@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16
+    container_name: protein_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: protein_store
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - protein_network
+
+  backend:
+    build: ./backend
+    container_name: protein_backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/protein_store
+      FRONTEND_URL: http://frontend
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      - db
+    networks:
+      - protein_network
+    # No ports exposed → backend stays internal
+
+  frontend:
+    build: ./project
+    container_name: protein_frontend
+    depends_on:
+      - backend
+    ports:
+      - "3001:80"   # Only frontend exposed
+    networks:
+      - protein_network
+
+volumes:
+  postgres_data:
+
+networks:
+  protein_network:
+    driver: bridge
