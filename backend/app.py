@@ -41,6 +41,9 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
 )
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+SLIDER_FOLDER = os.path.join(UPLOAD_FOLDER, "slider")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(SLIDER_FOLDER, exist_ok=True)
 
 db = SQLAlchemy(app)
 
@@ -86,7 +89,11 @@ class About(db.Model):
             "content": self.content,
             "lastUpdated": self.last_updated.isoformat(),
         }
-
+    
+class SliderImage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    image_url = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
 
 class Contact(db.Model):
     __tablename__ = "contact"
@@ -150,6 +157,58 @@ def require_token(f):
 def serve_upload(filename):
     logger.info(f"Serving upload: {filename}")
     return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
+# --- Slider API ---
+@app.route("/api/slider-images", methods=["GET"])
+def get_slider_images():
+    images = SliderImage.query.all()
+    return jsonify([{"id": img.id, "url": img.image_url} for img in images])
+
+
+@app.route("/api/slider-images", methods=["POST"])
+def upload_slider_image():
+    if "image" not in request.files:
+        return jsonify({"error": "No image provided"}), 400
+
+    file = request.files["image"]
+    if file.filename == "" or not allowed_file(file.filename):
+        return jsonify({"error": "Invalid file type"}), 400
+
+    filename = secure_filename(f"{secrets.token_hex(8)}_{file.filename}")
+    filepath = os.path.join(SLIDER_FOLDER, filename)
+    file.save(filepath)
+
+    slider_image = SliderImage(image_url=f"/api/uploads/slider/{filename}")
+    db.session.add(slider_image)
+    db.session.commit()
+
+    return jsonify({"id": slider_image.id, "url": slider_image.image_url}), 201
+
+
+@app.route("/api/slider-images/<int:image_id>", methods=["DELETE"])
+def delete_slider_image(image_id):
+    image = SliderImage.query.get(image_id)
+    if not image:
+        return jsonify({"error": "Image not found"}), 404
+
+    filename = os.path.basename(image.image_url)
+    filepath = os.path.join(SLIDER_FOLDER, filename)
+    if os.path.exists(filepath):
+        os.remove(filepath)
+
+    db.session.delete(image)
+    db.session.commit()
+    return jsonify({"message": "Image deleted successfully"})
+
+
+@app.route("/api/uploads/slider/<filename>")
+def serve_slider_image(filename):
+    return send_from_directory(SLIDER_FOLDER, filename)
+
+
+# --- Init DB ---
+with app.app_context():
+    db.create_all()
 
 
 @app.route("/api/products", methods=["GET"])
@@ -351,6 +410,8 @@ def admin_login():
         return jsonify({"token": token, "expires_at": expiry.isoformat() + "Z"})
     logger.warning(f"Admin login failed (username={username})")
     return jsonify({"error": "Invalid credentials"}), 401
+
+
 
 
 @app.route("/api/health", methods=["GET"])

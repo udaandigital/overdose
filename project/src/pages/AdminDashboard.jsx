@@ -6,6 +6,7 @@ import { useToast } from '../hooks/useToast.js';
 import { productService } from '../api/productService.js';
 import ProductForm from '../components/ProductForm.jsx';
 import { API_CONFIG } from '../config.js';
+import { sliderService } from '../api/sliderService.js';
 
 const AdminDashboard = () => {
   const [products, setProducts] = useState([]);
@@ -20,13 +21,60 @@ const AdminDashboard = () => {
   const [contact, setContact] = useState({ email: "", phone: "", address: "", whatsappLink: "" });
   const [savingAbout, setSavingAbout] = useState(false);
   const [savingContact, setSavingContact] = useState(false);
+  const [sliderImages, setSliderImages] = useState([]);
+  const [uploading, setUploading] = useState(false);
 
 
   useEffect(() => {
     fetchProducts();
     fetchAboutData();
     fetchContactData();
+    fetchSliderImages();
   }, []);
+
+  // fetch all
+const fetchSliderImages = async () => {
+  try {
+    const data = await sliderService.getSliderImages();
+    setSliderImages(data); // assuming backend returns an array of images
+  } catch (err) {
+    error('Error fetching slider images');
+    console.error(err);
+  }
+};
+
+// upload
+const handleSliderUpload = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('image', file);
+
+  setUploading(true);
+  try {
+    await sliderService.uploadSliderImage(formData);
+    success('Slider image uploaded successfully');
+    fetchSliderImages();
+  } catch (err) {
+    error('Error uploading slider image');
+    console.error(err);
+  } finally {
+    setUploading(false);
+  }
+};
+
+// delete
+const handleDeleteSlider = async (id) => {
+  try {
+    await sliderService.deleteSliderImage(id);
+    setSliderImages(sliderImages.filter(img => img.id !== id));
+    success('Slider image deleted');
+  } catch (err) {
+    error('Error deleting slider image');
+    console.error(err);
+  }
+};
 
   const fetchProducts = async () => {
     try {
@@ -423,6 +471,47 @@ const handleSaveContact = async () => {
       {savingContact ? "Saving..." : "Save Contact"}
     </button>
   </div>
+</div>
+{/* Slider Management Section */}
+<div className="bg-white rounded-xl shadow-card p-6 mt-12">
+  <h3 className="font-heading font-semibold text-lg text-neutral-900 mb-4">
+    Slider Images
+  </h3>
+
+  {/* Upload Button */}
+  <label className="inline-block px-6 py-2 bg-primary text-white font-body font-medium rounded-lg hover:bg-primary/90 transition-colors cursor-pointer">
+    {uploading ? "Uploading..." : "Upload New Image"}
+    <input 
+      type="file" 
+      accept="image/*" 
+      onChange={handleSliderUpload} 
+      className="hidden" 
+      disabled={uploading}
+    />
+  </label>
+
+  {/* Images Grid */}
+  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-6">
+    {sliderImages.map((img) => (
+      <div key={img.id} className="relative group">
+        <img 
+          src={`${API_CONFIG.BASE_URL}${img.url}`} 
+          alt="slider" 
+          className="w-full h-40 object-cover rounded-lg shadow-md"
+        />
+        <button
+          onClick={() => handleDeleteSlider(img.id)}
+          className="absolute top-2 right-2 bg-red-600 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+    ))}
+  </div>
+
+  {sliderImages.length === 0 && (
+    <p className="text-neutral-500 font-body mt-4">No slider images uploaded yet.</p>
+  )}
 </div>
 
 

@@ -3,8 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, Star, Shield, Truck, RefreshCcw } from 'lucide-react';
 import { LoadingSpinner } from '../components/LoadingSpinner.jsx';
 import { productService } from '../api/productService.js';
-import { APP_CONFIG } from '../config.js';
-import { API_CONFIG } from '../config.js'; 
+import { API_CONFIG } from '../config.js';
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -12,25 +11,38 @@ const ProductDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // ✅ New: contact state
+  const [contact, setContact] = useState(null);
+
   useEffect(() => {
-    const fetchProduct = async () => {
+    const fetchData = async () => {
       try {
+        // Fetch product
         const response = await productService.getProductById(id);
         setProduct(response.data.product);
+
+        // Fetch contact (for WhatsApp number/link)
+        const contactResponse = await productService.getContact();
+        setContact(contactResponse.data);
       } catch (error) {
         setError('Product not found');
-        console.error('Error fetching product:', error);
+        console.error('Error fetching product or contact:', error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProduct();
+    fetchData();
   }, [id]);
 
   const handleWhatsAppOrder = () => {
-    const message = `Hi! I'm interested in ordering ${product.name} ($${product.price}). Can you please provide more details?`;
-    const url = `https://wa.me/${APP_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    if (!contact?.whatsappLink) {
+      alert("WhatsApp contact not available.");
+      return;
+    }
+
+    const message = `Hi! I'm interested in ordering ${product.name} (₹${product.price}). Can you please provide more details?`;
+    const url = `${contact.whatsappLink}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank');
   };
 
@@ -76,7 +88,7 @@ const ProductDetail = () => {
     {
       icon: <Truck className="h-5 w-5" />,
       title: 'Fast Shipping',
-      description: 'Free delivery over $50'
+      description: 'Free delivery over ₹2000'
     },
     {
       icon: <RefreshCcw className="h-5 w-5" />,
@@ -180,9 +192,10 @@ const ProductDetail = () => {
               <button
                 onClick={handleWhatsAppOrder}
                 className="w-full flex items-center justify-center px-8 py-4 bg-green-600 text-white font-body font-semibold text-lg rounded-lg hover:bg-green-700 transition-colors group"
+                disabled={!contact?.whatsappLink}
               >
                 <MessageSquare className="w-6 h-6 mr-3" />
-                Order Now via WhatsApp
+                {contact?.whatsappLink ? "Order Now via WhatsApp" : "WhatsApp not available"}
               </button>
 
               <p className="font-body text-sm text-neutral-500 text-center mt-4">

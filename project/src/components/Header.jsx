@@ -77,20 +77,20 @@ const Header = () => {
       {isMobileMenuOpen && (
         <div className="md:hidden bg-white border-t border-neutral-200">
           <div className="px-4 py-3 space-y-3">
-            {/* {navigation.map((item) => (
-              // <Link
-              //   key={item.name}
-              //   to={item.href}
-              //   onClick={() => setIsMobileMenuOpen(false)}
-              //   className={`block font-body font-medium py-2 transition-colors ${
-              //     isActive(item.href)
-              //       ? 'text-primary font-semibold'
-              //       : 'text-neutral-600 hover:text-primary'
-              //   }`}
-              // >
-              //   {item.name}
-              // </Link>
-            ))} */}
+             {navigation.map((item) => (
+              <Link
+                key={item.name}
+                to={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`block font-body font-medium py-2 transition-colors ${
+                  isActive(item.href)
+                    ? 'text-primary font-semibold'
+                    : 'text-neutral-600 hover:text-primary'
+                }`}
+              >
+                {item.name}
+              </Link>
+            ))} 
             <hr className="my-3 border-neutral-200" />
             <Link
               to="/admin/login"
