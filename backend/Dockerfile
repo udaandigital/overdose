@@ -1,21 +1,13 @@
-# Use official Python image
-FROM python:3.11-slim
+FROM php:8.3-cli-alpine
 
-# Set working directory
 WORKDIR /app
 
-# Install dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN docker-php-ext-install pdo_mysql
 
-# Copy backend code
 COPY . .
 
-# Create uploads directory
-RUN mkdir -p uploads
+RUN mkdir -p uploads/slider
 
-# Expose Flask port
 EXPOSE 8000
 
-# Run the Flask app
-CMD ["python", "app.py"]
+CMD ["php", "-S", "0.0.0.0:8000", "router.php"]

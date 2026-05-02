@@ -1,25 +1,61 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, Facebook, Twitter, Instagram } from 'lucide-react';
+import { Facebook, Twitter, Instagram } from 'lucide-react';
 import { APP_CONFIG } from '../config.js';
+import { productService } from '../api/productService.js';
+
+const DEFAULT_ABOUT_TEXT = `Your trusted partner in fitness nutrition. We provide premium quality supplements to help you achieve your fitness goals and build the body you've always wanted.`;
+
+const getPlainText = (html = '') => {
+  const element = document.createElement('div');
+  element.innerHTML = html;
+  return element.textContent?.replace(/\s+/g, ' ').trim() || '';
+};
 
 const Footer = () => {
+  const [aboutText, setAboutText] = useState(DEFAULT_ABOUT_TEXT);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchAboutText = async () => {
+      try {
+        const response = await productService.getAbout();
+        const content = getPlainText(response.data?.content);
+
+        if (isMounted && content) {
+          setAboutText(content);
+        }
+      } catch (err) {
+        console.error('Failed to fetch footer about content:', err);
+      }
+    };
+
+    fetchAboutText();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
-    <footer className="bg-primary text-white">
+    <footer className="bg-secondary text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="md:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <ShoppingBag className="h-8 w-8" />
-              <span className="font-heading font-bold text-2xl">
-                {APP_CONFIG.BRAND_NAME}
+            <div className="flex items-center gap-3 mb-4">
+              <img
+                src="/brand/bullfier-logo.jpeg"
+                alt="Bullfier"
+                className="h-14 w-auto shrink-0 object-contain sm:h-16"
+              />
+              <span className="font-heading text-xl font-bold uppercase leading-tight text-white sm:text-2xl">
+                BULLFIRE
               </span>
             </div>
             <p className="font-body text-neutral-300 mb-4 max-w-md">
-              Your trusted partner in fitness nutrition. We provide premium quality 
-              supplements to help you achieve your fitness goals and build the body 
-              you've always wanted.
+              {aboutText}
             </p>
             <div className="flex space-x-4">
               <a href="#" className="text-neutral-300 hover:text-white transition-colors">
@@ -89,7 +125,7 @@ const Footer = () => {
           </div> */}
         </div>
 
-        <hr className="border-neutral-600 my-8" />
+        <hr className="border-primary/30 my-8" />
 
         <div className="flex flex-col md:flex-row justify-between items-center">
           <p className="font-body text-neutral-300 text-sm">

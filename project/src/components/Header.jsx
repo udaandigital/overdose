@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ShoppingBag, User } from 'lucide-react';
-import { APP_CONFIG } from '../config.js';
+import { Menu, X } from 'lucide-react';
 
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -20,14 +19,18 @@ const Header = () => {
   };
 
   return (
-    <header className="bg-white shadow-lg sticky top-0 z-40">
+    <header className="bg-secondary shadow-lg sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
-            <ShoppingBag className="h-8 w-8 text-primary" />
-            <span className="font-heading font-bold text-2xl text-primary">
-              {APP_CONFIG.BRAND_NAME}
+          <Link to="/" className="flex items-center gap-3 min-w-0">
+            <img
+              src="/brand/bullfier-logo.jpeg"
+              alt="Bullfier"
+              className="h-10 w-auto shrink-0 object-contain sm:h-12"
+            />
+            <span className="font-heading text-lg font-bold uppercase leading-tight text-primary sm:text-2xl">
+              BULLFIRE
             </span>
           </Link>
 
@@ -40,7 +43,7 @@ const Header = () => {
                 className={`font-body font-medium transition-colors duration-200 ${
                   isActive(item.href)
                     ? 'text-primary border-b-2 border-primary pb-1'
-                    : 'text-neutral-600 hover:text-primary'
+                    : 'text-neutral-200 hover:text-primary'
                 }`}
               >
                 {item.name}
@@ -62,7 +65,7 @@ const Header = () => {
           {/* Mobile menu button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 rounded-md text-neutral-600 hover:text-primary hover:bg-neutral-100 transition-colors"
+            className="md:hidden p-2 rounded-md text-neutral-200 hover:text-primary hover:bg-white/10 transition-colors"
           >
             {isMobileMenuOpen ? (
               <X className="h-6 w-6" />
@@ -75,7 +78,7 @@ const Header = () => {
 
       {/* Mobile Navigation */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-neutral-200">
+        <div className="md:hidden bg-secondary border-t border-primary/30">
           <div className="px-4 py-3 space-y-3">
              {navigation.map((item) => (
               <Link
@@ -85,13 +88,13 @@ const Header = () => {
                 className={`block font-body font-medium py-2 transition-colors ${
                   isActive(item.href)
                     ? 'text-primary font-semibold'
-                    : 'text-neutral-600 hover:text-primary'
+                    : 'text-neutral-200 hover:text-primary'
                 }`}
               >
                 {item.name}
               </Link>
             ))} 
-            <hr className="my-3 border-neutral-200" />
+            <hr className="my-3 border-white/10" />
             <Link
               to="/admin/login"
               onClick={() => setIsMobileMenuOpen(false)}

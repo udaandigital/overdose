@@ -2,30 +2,41 @@ version: '3.8'
 
 services:
   db:
-    image: postgres:16
-    container_name: protein_db
+    image: mysql:8.4
+    container_name: protein_mysql
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: protein_store
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: protein_store
+      MYSQL_USER: protein_user
+      MYSQL_PASSWORD: protein_password
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
     networks:
       - protein_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   backend:
     build: ./backend
     container_name: protein_backend
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/protein_store
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: protein_store
+      MYSQL_USER: protein_user
+      MYSQL_PASSWORD: protein_password
       FRONTEND_URL: http://frontend
     volumes:
       - ./backend/uploads:/app/uploads
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - protein_network
-    # No ports exposed → backend stays internal
+    # No ports exposed; backend stays internal behind frontend nginx.
 
   frontend:
     build: ./project
@@ -33,12 +44,12 @@ services:
     depends_on:
       - backend
     ports:
-      - "3001:80"   # Only frontend exposed
+      - "3001:80"
     networks:
       - protein_network
 
 volumes:
-  postgres_data:
+  mysql_data:
 
 networks:
   protein_network:

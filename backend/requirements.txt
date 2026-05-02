@@ -1,6 +1,2 @@
-Flask
-Flask-Cors
-Flask-SQLAlchemy
-psycopg2-binary
-Werkzeug
-SQLAlchemy
+# Backend migrated from Python to PHP.
+# This file is kept only so older local notes/scripts do not fail if they reference it.
